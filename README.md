@@ -2,7 +2,7 @@
 
 # Postal — Consulta de CEP
 
-[![Testes](https://github.com/NullVulp/cep-lookup/actions/workflows/testes.yml/badge.svg)](https://github.com/NullVulp/cep-lookup/actions/workflows/testes.yml)
+[![Testes](https://github.com/CodeWhispering/cep-lookup/actions/workflows/testes.yml/badge.svg)](https://github.com/CodeWhispering/cep-lookup/actions/workflows/testes.yml)
 
 Consulta de CEP com **dois provedores e fallback automático** (ViaCEP → BrasilAPI), **busca do CEP pelo endereço**, **consulta em lote** com exportação para CSV, histórico e link para o mapa. Sem chave de API e sem backend.
 
@@ -81,7 +81,7 @@ cep-lookup/
 Requisitos: **Node.js 20+** e npm. Não há variáveis de ambiente.
 
 ```bash
-git clone https://github.com/NullVulp/cep-lookup.git
+git clone https://github.com/CodeWhispering/cep-lookup.git
 cd cep-lookup
 npm install
 npm run dev       # http://localhost:5173

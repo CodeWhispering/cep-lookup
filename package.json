@@ -4,7 +4,7 @@
   "description": "Consulta de CEP com ViaCEP e BrasilAPI (fallback automático), busca reversa por endereço, consulta em lote com exportação CSV, histórico e link para o mapa.",
   "type": "module",
   "private": true,
-  "author": "NullVulp",
+  "author": "CodeWhispering",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
