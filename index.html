@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Consulta de CEP com ViaCEP e BrasilAPI, busca de CEP pelo endereço e consulta em lote com exportação para CSV." />
+    <meta name="theme-color" content="#f3eee2" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Postal — consulta de CEP</title>
+  </head>
+  <body>
+    <div class="page">
+      <header class="masthead">
+        <a class="logo" href="./">
+          <svg viewBox="0 0 40 40" aria-hidden="true" class="logo__stamp">
+            <path d="M4 4h32v32H4z" class="logo__edge" />
+            <rect x="9" y="9" width="22" height="22" rx="1" class="logo__face" />
+            <path d="M14 25l6-11 6 11z" class="logo__mark" />
+          </svg>
+          <span>postal</span>
+        </a>
+        <p class="masthead__tag">Consulta de CEP e endereço · dados do ViaCEP e da BrasilAPI</p>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="Tipo de consulta">
+        <button type="button" role="tab" id="tab-cep" aria-controls="panel-cep" aria-selected="true">Por CEP</button>
+        <button type="button" role="tab" id="tab-address" aria-controls="panel-address" aria-selected="false" tabindex="-1">Por endereço</button>
+        <button type="button" role="tab" id="tab-batch" aria-controls="panel-batch" aria-selected="false" tabindex="-1">Em lote</button>
+      </div>
+
+      <!-- ===================================================== CEP -->
+      <section class="panel" role="tabpanel" id="panel-cep" aria-labelledby="tab-cep">
+        <div class="cep-layout">
+          <div class="cep-main">
+            <form class="lookup" id="lookup-form" novalidate>
+              <label for="cep-input" class="lookup__label">CEP</label>
+              <div class="lookup__row">
+                <input
+                  id="cep-input"
+                  class="lookup__input"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  placeholder="00000-000"
+                  maxlength="20"
+                  aria-describedby="cep-hint cep-error"
+                />
+                <button type="submit" class="btn btn--primary" id="lookup-submit">Consultar</button>
+              </div>
+              <p class="lookup__hint" id="cep-hint">Digite ou cole o CEP — pode ser com ou sem hífen. Ao completar 8 dígitos, a consulta começa sozinha.</p>
+              <p class="field-error" id="cep-error" role="alert"></p>
+            </form>
+
+            <div class="status" id="cep-status" data-kind="idle" aria-live="polite">
+              <div class="status__empty" id="cep-empty">
+                <p class="status__title">Nenhum CEP consultado ainda</p>
+                <p>Exemplos: <button type="button" class="link" data-example="01001000">01001-000</button> ·
+                  <button type="button" class="link" data-example="01310100">01310-100</button></p>
+              </div>
+              <p class="status__loading" id="cep-loading" hidden>Consultando <span id="cep-loading-value"></span>…</p>
+              <div class="notice" id="cep-notice" hidden>
+                <p class="notice__title" id="cep-notice-title"></p>
+                <p id="cep-notice-text"></p>
+                <button type="button" class="btn btn--small" id="cep-retry" hidden>Tentar novamente</button>
+              </div>
+            </div>
+
+            <article class="envelope" id="result" hidden aria-labelledby="result-cep">
+              <div class="envelope__body">
+                <div class="postmark" aria-hidden="true">
+                  <span class="postmark__uf" id="pm-uf"></span>
+                  <span class="postmark__src" id="pm-src"></span>
+                </div>
+                <p class="envelope__kicker">Endereço</p>
+                <h2 class="envelope__cep" id="result-cep"></h2>
+                <address class="envelope__address" id="result-address"></address>
+                <p class="envelope__note" id="result-note" hidden></p>
+
+                <dl class="facts">
+                  <div><dt>Bairro</dt><dd id="f-neighborhood"></dd></div>
+                  <div><dt>Cidade</dt><dd id="f-city"></dd></div>
+                  <div><dt>Estado</dt><dd id="f-state"></dd></div>
+                  <div><dt>Região</dt><dd id="f-region"></dd></div>
+                  <div><dt>Código IBGE</dt><dd id="f-ibge"></dd></div>
+                  <div><dt>DDD</dt><dd id="f-ddd"></dd></div>
+                </dl>
+
+                <div class="actions">
+                  <button type="button" class="btn" id="copy-address">Copiar endereço</button>
+                  <button type="button" class="btn" id="copy-cep">Copiar CEP</button>
+                  <a class="btn" id="map-link" target="_blank" rel="noopener noreferrer">Ver no mapa ↗</a>
+                </div>
+                <p class="envelope__source" id="result-source"></p>
+              </div>
+            </article>
+          </div>
+
+          <aside class="history" aria-labelledby="history-title">
+            <div class="history__head">
+              <h2 id="history-title">Consultados</h2>
+              <button type="button" class="link" id="history-clear" hidden>Limpar</button>
+            </div>
+            <ol class="history__list" id="history-list"></ol>
+            <p class="history__empty" id="history-empty">Os CEPs que você consultar aparecem aqui, salvos neste navegador.</p>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===================================================== Endereço -->
+      <section class="panel" role="tabpanel" id="panel-address" aria-labelledby="tab-address" hidden>
+        <form class="address-form" id="address-form" novalidate>
+          <div class="field field--uf">
+            <label for="uf">Estado</label>
+            <select id="uf" aria-describedby="uf-error"><option value="">UF</option></select>
+            <p class="field-error" id="uf-error"></p>
+          </div>
+          <div class="field">
+            <label for="city">Cidade</label>
+            <input id="city" autocomplete="address-level2" placeholder="Ex.: Piracicaba" maxlength="60" aria-describedby="city-error" />
+            <p class="field-error" id="city-error"></p>
+          </div>
+          <div class="field field--street">
+            <label for="street">Logradouro</label>
+            <input id="street" autocomplete="address-line1" placeholder="Ex.: Avenida Independência" maxlength="80" aria-describedby="street-error" />
+            <p class="field-error" id="street-error"></p>
+          </div>
+          <button type="submit" class="btn btn--primary" id="address-submit">Buscar CEPs</button>
+        </form>
+        <p class="lookup__hint">Busca no ViaCEP por parte do nome (mínimo de 3 letras na cidade e no logradouro). Não precisa de "Rua" ou "Avenida". Até 50 resultados.</p>
+
+        <div class="notice" id="address-notice" hidden>
+          <p class="notice__title" id="address-notice-title"></p>
+          <p id="address-notice-text"></p>
+        </div>
+
+        <div class="results" id="address-results" hidden>
+          <div class="results__bar">
+            <p id="address-count"></p>
+            <label class="results__filter">
+              <span class="visually-hidden">Filtrar resultados</span>
+              <input id="address-filter" type="search" placeholder="Filtrar por bairro, número, CEP…" />
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th scope="col">CEP</th><th scope="col">Logradouro</th><th scope="col">Complemento</th><th scope="col">Bairro</th><th scope="col"><span class="visually-hidden">Ações</span></th></tr>
+              </thead>
+              <tbody id="address-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== Lote -->
+      <section class="panel" role="tabpanel" id="panel-batch" aria-labelledby="tab-batch" hidden>
+        <div class="batch">
+          <div class="batch__input">
+            <label for="batch-text" class="lookup__label">CEPs</label>
+            <textarea id="batch-text" rows="7" spellcheck="false" placeholder="Cole uma lista de CEPs: um por linha, separados por vírgula ou misturados com texto."></textarea>
+            <div class="batch__controls">
+              <p id="batch-detected" aria-live="polite">Nenhum CEP encontrado no texto.</p>
+              <button type="button" class="btn btn--primary" id="batch-start" disabled>Consultar</button>
+              <button type="button" class="btn" id="batch-cancel" hidden>Cancelar</button>
+            </div>
+            <p class="lookup__hint">Até 50 CEPs por vez. As consultas são feitas duas de cada vez para respeitar os serviços gratuitos.</p>
+          </div>
+
+          <div class="results" id="batch-results" hidden>
+            <div class="results__bar">
+              <div class="progress" role="progressbar" id="batch-progress" aria-valuemin="0" aria-valuenow="0" aria-label="Progresso da consulta em lote">
+                <span id="batch-bar"></span>
+              </div>
+              <p id="batch-summary"></p>
+              <button type="button" class="btn" id="batch-export" disabled>Exportar CSV</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th scope="col">CEP</th><th scope="col">Situação</th><th scope="col">Endereço</th><th scope="col">Cidade/UF</th></tr>
+                </thead>
+                <tbody id="batch-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Dados: <a href="https://viacep.com.br" target="_blank" rel="noopener noreferrer">ViaCEP</a> e
+          <a href="https://brasilapi.com.br" target="_blank" rel="noopener noreferrer">BrasilAPI</a> · mapas:
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© colaboradores do OpenStreetMap</a></p>
+        <p>Projeto de portfólio · <a href="https://github.com/NullVulp/cep-lookup" target="_blank" rel="noopener noreferrer">código-fonte</a></p>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
